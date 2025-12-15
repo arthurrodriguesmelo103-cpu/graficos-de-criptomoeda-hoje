@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>CryptoHub | Estatísticas e Área VIP</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+:root{
+  --verde:#0b8f3f;
+  --amarelo:#ffd500;
+}
+body{
+  margin:0;
+  font-family:'Segoe UI',Arial,sans-serif;
+  background:linear-gradient(180deg,#021b0f,#043d1f);
+  color:#f5fff8;
+}
+nav{
+  position:sticky;top:0;z-index:10;
+  display:flex;flex-wrap:wrap;gap:18px;
+  justify-content:center;
+  background:linear-gradient(90deg,var(--verde),var(--amarelo));
+  padding:18px;
+  box-shadow:0 6px 20px rgba(0,0,0,.4)
+}
+nav a{
+  text-decoration:none;
+  color:#02210f;
+  font-size:24px;
+  font-weight:900;
+  padding:10px 18px;
+  border-radius:14px;
+  background:rgba(255,255,255,.7)
+}
+section{
+  margin:70px auto;
+  max-width:1200px;
+  padding:50px;
+  background:rgba(0,0,0,.55);
+  border-radius:30px;
+  border:6px solid var(--amarelo);
+  box-shadow:0 0 40px rgba(0,0,0,.6)
+}
+h1,h2,h3{
+  text-align:center;
+  color:var(--amarelo);
+  text-shadow:0 0 15px rgba(255,213,0,.7)
+}
+h1{font-size:70px}
+h2{font-size:56px;margin-bottom:30px}
+h3{font-size:40px}
+p{
+  font-size:30px;
+  line-height:1.9
+}
+.card{
+  background:linear-gradient(135deg,#064f2a,#0a7a3e);
+  border:4px dashed var(--amarelo);
+  border-radius:26px;
+  padding:30px;
+  box-shadow:inset 0 0 25px rgba(0,0,0,.5)
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(320px,1fr));
+  gap:30px
+}
+.image-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:30px}
+.image-card{
+  background:linear-gradient(160deg,#075f32,#0c8f48);
+  padding:28px;
+  border-radius:30px;
+  border:5px dotted var(--amarelo)
+}
+.image-card img{
+  width:100%;border-radius:22px;border:6px solid var(--amarelo)
+}
+.image-card p{font-size:28px}
+canvas{background:rgba(255,255,255,.05);border-radius:18px;padding:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚀 CryptoHub</h1>
+  <p>Plataforma educacional para consulta de criptomoedas, estatísticas de mercado e acesso a conteúdos exclusivos.</p>
+</header>
+
+<nav>
+  <a href="#visao">Início</a>
+  <a href="#estatisticas">Mercado</a>
+  <a href="#educacao">Educação</a>
+  <a href="#sobre">Sobre</a>
+  <a href="#privacidade">Privacidade</a>
+  <a href="#contato">Contato</a>
+</nav>
+
+<section id="visao">
+  <h2>Visão Geral</h2>
+  <p>O CryptoHub foi desenvolvido para oferecer uma leitura clara e organizada do mercado de criptomoedas. Aqui você encontra dados resumidos, comparativos e conteúdos educativos. O acesso básico é gratuito; conteúdos avançados exigem assinatura.</p>
+  <div class="grid">
+    <div class="card"><span class="tag">Educação</span><h3>Conteúdo Claro</h3><p>Textos longos e explicativos para leitura aprofundada.</p></div>
+    <div class="card"><span class="tag">Dados</span><h3>Estatísticas</h3><p>Indicadores como variação, volume e dominância.</p></div>
+    <div class="card"><span class="tag">Acesso</span><h3>Assinaturas</h3><p>Planos pagos para liberar análises avançadas.</p></div>
+  </div>
+</section>
+
+<section id="estatisticas">
+  <h2>Dashboard de Mercado</h2>
+  <p>Gráficos em <strong>barras horizontais</strong>, organizados e compactos, com atualização automática a cada <strong>10 segundos</strong>.</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Preço (USD)</h3>
+      <canvas id="priceChart" height="180"></canvas>
+    </div>
+    <div class="card">
+      <h3>Market Cap (USD)</h3>
+      <canvas id="capChart" height="180"></canvas>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1"></script>
+<script>
+  const priceCtx = document.getElementById('priceChart').getContext('2d');
+  const capCtx = document.getElementById('capChart').getContext('2d');
+  let priceChart, capChart;
+
+  const baseOptions = {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.08)' } },
+      y: { grid: { color: 'rgba(255,255,255,0.08)' } }
+    }
+  };
+
+  async function carregarCriptos(){
+    try{
+      const res = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=5&page=1&sparkline=false');
+      const data = await res.json();
+
+      const labels = data.map(c => c.symbol.toUpperCase());
+      const prices = data.map(c => c.current_price);
+      const caps = data.map(c => c.market_cap/1e9);
+
+      if(priceChart) priceChart.destroy();
+      if(capChart) capChart.destroy();
+
+      priceChart = new Chart(priceCtx, {
+        type: 'bar',
+        data: { labels, datasets: [{ data: prices, backgroundColor: 'rgba(196,0,0,0.75)' }] },
+        options: baseOptions
+      });
+
+      capChart = new Chart(capCtx, {
+        type: 'bar',
+        data: { labels, datasets: [{ data: caps, backgroundColor: 'rgba(255,90,90,0.75)' }] },
+        options: baseOptions
+      });
+    }catch(e){ console.error(e); }
+  }
+
+  carregarCriptos();
+  setInterval(carregarCriptos, 10000);
+</script>
+<script src="https://cdn.jsdelivr.net/npm/luxon@3/build/global/luxon.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial@3"></script>
+<script>
+  const ctxC = document.getElementById('candleChart').getContext('2d');
+  let candleChart;
+
+  const options = {
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{ legend:{display:false} },
+    scales:{
+      x:{ type:'time', time:{ unit:'minute' }, grid:{ color:'rgba(255,255,255,0.05)' } },
+      y:{ grid:{ color:'rgba(255,255,255,0.05)' } }
+    }
+  };
+
+  async function carregarCandles(){
+    try{
+      // Candles de 1 minuto do BTC (últimos pontos)
+      const r = await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/ohlc?vs_currency=usd&days=1');
+      const d = await r.json();
+      // pegar os últimos 30 candles
+      const last = d.slice(-30).map(c => ({ x: c[0], o:c[1], h:c[2], l:c[3], c:c[4] }));
+
+      if(candleChart) candleChart.destroy();
+      candleChart = new Chart(ctxC, {
+        type:'candlestick',
+        data:{ datasets:[{ data:last, upColor:'#5cff8d', downColor:'#ff5a5a', borderColor:'#999' }] },
+        options
+      });
+    }catch(e){ console.error(e); }
+  }
+
+  carregarCandles();
+  setInterval(carregarCandles, 10000);
+</script>
+
+<section id="galeria">
+  <h2>Ambientes de Decisão e Estratégia</h2>
+  <p style="font-size:34px">Esta seção apresenta imagens inspiradoras de <strong>pessoas negociando, analisando dados e tomando decisões em ambientes profissionais</strong>. O objetivo é ilustrar foco, colaboração e estratégia — pilares do desenvolvimento financeiro consciente.</p>
+
+  <div class="image-grid">
+    <div class="image-card">
+      <img src="https://images.unsplash.com/photo-1556761175-5973dc0f32e7" alt="Equipe em reunião estratégica" />
+      <p><strong>Reunião estratégica:</strong> equipes alinhando objetivos, analisando cenários e definindo próximos passos com base em dados.</p>
+    </div>
+
+    <div class="image-card">
+      <img src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d" alt="Profissionais analisando gráficos" />
+      <p><strong>Análise de mercado:</strong> leitura de gráficos, discussão de riscos e decisões orientadas por informação.</p>
+    </div>
+
+    <div class="image-card">
+      <img src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d" alt="Mesa de negociação" />
+      <p><strong>Mesa de negociação:</strong> colaboração, disciplina e comunicação clara durante processos decisórios.</p>
+    </div>
+
+    <div class="image-card">
+      <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4" alt="Trabalho em equipe e planejamento" />
+      <p><strong>Planejamento conjunto:</strong> trabalho em equipe para transformar informação em estratégia consistente.</p>
+    </div>
+  </div>
+</section>
+
+<section id="educacao">
+  <h2>Educação Financeira e Criptomoedas</h2>
+  <p style="font-size:28px">A compreensão do mercado financeiro digital exige estudo contínuo, paciência e senso crítico. As criptomoedas surgiram como uma inovação tecnológica baseada em descentralização, transparência e segurança criptográfica. No entanto, seu uso consciente depende de educação sólida. Este conteúdo foi desenvolvido para leitura longa e aprofundada, com o objetivo de informar, orientar e estimular decisões responsáveis.
+
+Ao estudar criptomoedas, é fundamental entender conceitos como oferta limitada, demanda de mercado, volatilidade e ciclos econômicos. Diferentemente de ativos tradicionais, o mercado cripto opera vinte e quatro horas por dia, o que exige controle emocional e planejamento estratégico. Investidores que obtêm melhores resultados são aqueles que analisam dados, acompanham notícias relevantes e evitam decisões impulsivas.
+
+A educação financeira também envolve reconhecer riscos. Nenhum ativo oferece ganhos garantidos. Por isso, a diversificação e o gerenciamento de capital são práticas essenciais. Registrar decisões, avaliar resultados e aprender com erros fazem parte de um processo saudável de evolução financeira. Este site busca fornecer informações claras e acessíveis, contribuindo para uma relação mais consciente com o dinheiro e a tecnologia.</p>
+</section>
+
+
+
+<section id="ebook">
+  <h2 style="font-size:46px">Guia Extenso de Evolução Pessoal e Financeira</h2>
+  <p style="font-size:var(--huge)">Viver bem no mundo contemporâneo exige mais do que força de vontade isolada; exige compreensão profunda de hábitos, disciplina emocional, educação financeira e visão de longo prazo. Este guia foi concebido como um material de leitura prolongada, semelhante a um e-book, para que o leitor desacelere, reflita e construa um entendimento sólido sobre como pequenas decisões cotidianas moldam resultados extraordinários ao longo dos anos. Ao longo deste texto, abordamos princípios práticos, exemplos reais e reflexões que ajudam a transformar intenção em ação consistente. O foco não é promessa fácil, mas sim clareza: compreender como o comportamento diário impacta saúde, produtividade e prosperidade.
+
+A evolução pessoal começa pela organização do tempo. Pessoas que avançam criam sistemas simples: horários definidos para estudar, trabalhar, descansar e se exercitar. Esse equilíbrio reduz ansiedade e aumenta a capacidade de execução. Quando o corpo está bem cuidado, a mente responde com foco e resiliência. A prática regular de atividade física, aliada a períodos de descanso de qualidade, cria um ciclo virtuoso que sustenta o desempenho intelectual. Não se trata de intensidade extrema, mas de constância inteligente. Pequenos passos repetidos diariamente superam esforços esporádicos.
+
+No campo financeiro, a educação é a base. Entender receitas, despesas, reservas e investimentos protege contra decisões impulsivas. A leitura contínua sobre finanças pessoais desenvolve senso crítico para avaliar riscos e oportunidades. O objetivo é construir patrimônio de forma responsável, respeitando limites e prazos. Ao registrar gastos, planejar metas e revisar resultados, o leitor cria autonomia e previsibilidade. Essa postura reduz estresse e abre espaço para escolhas alinhadas a valores pessoais.
+
+A mentalidade de crescimento sustenta todo o processo. Aprender com erros, ajustar estratégias e manter curiosidade ativa diferencia quem progride de quem estagna. Ao longo do tempo, a soma de hábitos saudáveis, estudo contínuo e planejamento consciente produz mudanças perceptíveis na qualidade de vida. Este guia convida o leitor a assumir o protagonismo da própria trajetória, adotando práticas simples, porém poderosas, que geram impacto duradouro. Leia com calma, marque trechos importantes e retorne sempre que precisar realinhar o caminho.</p>
+</section>
+
+<section id="sobre">
+  <h2>Sobre o Projeto</h2>
+  <p style="font-size:26px">Este site é um projeto educacional desenvolvido com o objetivo de estudar tecnologia web, visualização de dados e educação financeira digital. Todas as informações apresentadas têm caráter informativo e não constituem recomendação de investimento. O conteúdo é atualizado automaticamente por meio de fontes públicas e serve como base para análise e aprendizado.
+
+A proposta do projeto é unir leitura aprofundada, design moderno e dados dinâmicos, proporcionando uma experiência semelhante a plataformas profissionais, porém com foco educacional. O desenvolvimento contínuo deste site faz parte de um processo de aprendizado em programação, análise de dados e boas práticas de publicação online.</p>
+</section>
+
+<section id="privacidade">
+  <h2>Política de Privacidade</h2>
+  <p style="font-size:26px">A sua privacidade é importante. Este site não coleta dados pessoais sensíveis, como nome, endereço ou informações bancárias. Dados de navegação podem ser coletados de forma anônima por serviços de terceiros, como ferramentas de análise e publicidade, com o único objetivo de melhorar a experiência do usuário.
+
+Cookies podem ser utilizados para exibição de anúncios relevantes e análise de tráfego, conforme as políticas das plataformas parceiras. Ao continuar navegando neste site, o usuário concorda com essas práticas. Esta política pode ser atualizada periodicamente para refletir melhorias no serviço.</p>
+</section>
+
+<section id="visao-futuro">
+  <h2>Visão de Futuro e Realizações</h2>
+  <p style="font-size:30px">Esta seção representa, de forma simbólica e visual, os objetivos de longo prazo associados ao estudo, à disciplina e à tomada de decisões conscientes. As imagens e vídeos abaixo ilustram negociações, conquistas materiais e sonhos de prosperidade, sempre como metáfora educativa e motivacional.</p>
+
+  <div class="image-grid">
+    <div class="image-card">
+      <video autoplay loop muted playsinline width="100%" style="border-radius:22px;border:6px solid var(--amarelo)">
+        <source src="https://cdn.pixabay.com/video/2020/06/15/42034-427536611_large.mp4" type="video/mp4">
+      </video>
+      <p>Pessoas analisando gráficos e negociando ativos de forma estratégica e colaborativa.</p>
+    </div>
+
+    <div class="image-card">
+      <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c" alt="Mansão moderna simbolizando sucesso" />
+      <p>A conquista de uma mansão moderna como representação simbólica de objetivos alcançados com planejamento.</p>
+    </div>
+
+    <div class="image-card">
+      <video autoplay loop muted playsinline width="100%" style="border-radius:22px;border:6px solid var(--amarelo)">
+        <source src="https://cdn.pixabay.com/video/2021/03/15/68035-523396741_large.mp4" type="video/mp4">
+      </video>
+      <p>Dinheiro em movimento reforçando visualmente a ideia de progresso contínuo.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>CryptoHub • Projeto Educacional</p>
+  <small>Sem pagamentos reais • Conteúdo demonstrativo</small>
+</footer>
+
+</body>
+</html>
